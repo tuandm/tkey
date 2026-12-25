@@ -125,7 +125,7 @@ class Daemon:
 
     def __init__(self, args):
         self.args = args
-        self.engine = Engine(args.method, args.new_style)
+        self.engine = Engine(args.method, args.new_style, restore=args.restore_english)
         self.enabled = True
         self.caps = False
         self.held = set()        # physical modifier keys down
@@ -452,6 +452,7 @@ def main():
     ap = argparse.ArgumentParser(prog="tkey")
     ap.add_argument("--method", choices=("vni", "telex"), default=os.environ.get("TKEY_METHOD", "vni"))
     ap.add_argument("--new-style", action="store_true", help="hoà, thuỷ instead of hòa, thủy")
+    ap.add_argument("--restore-english", action="store_true")
     ap.add_argument("--timeout", type=float, default=0, help="exit after N seconds (safe first runs)")
     ap.add_argument("--delay-us", type=int, default=0, help="pause between synthetic key events")
     ap.add_argument("--skip-layout-check", action="store_true")

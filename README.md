@@ -56,6 +56,8 @@ write Vietnamese text. Requires Python 3.9 or newer.
     ./install_macos.sh install --method telex --new-style
     ./install_macos.sh uninstall
 
+Add `--restore-english` to install to restore raw keys when a word stops being Vietnamese.
+
 The installer creates a dedicated venv and a LaunchAgent that starts tkey at
 login. Keep the repository in place. A failed permission check prints a warning
 and installation continues: the check runs under the current terminal and may
@@ -67,6 +69,8 @@ options. Startup output and errors go to `~/Library/Logs/tkey.log`.
 
 The menu bar shows VN when enabled and EN when disabled. Use its toggle menu
 or tap Ctrl+Shift+Alt together, without another key, to toggle Vietnamese.
+The icon starts near the right of the menu bar and can be moved with Cmd-drag.
+Switch Telex or VNI and new style from the menu bar; both choices are remembered.
 Password fields using secure input are not converted.
 
 Run the end-to-end self-test with `python -m tkey.macos --selftest`.
@@ -80,6 +84,7 @@ Stop the tkey agent first; the self-test needs Accessibility permission and a fr
 | both Shift + Esc (Linux only) | stop the daemon |
 
 Options: `--method vni|telex`, `--new-style` (hoà, thuỷ), `--delay-us N` (Linux only).
+Opt in with `--restore-english` to restore raw keys when a word stops being Vietnamese.
 
 ## Checks
 

@@ -11,10 +11,10 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 BEHAVIORS = {"transform", "keep_as_typed", "cancel_keep_composed"}
 
 
-def render_vector(row):
+def render_vector(row, restore=False):
     words = []
     for word in row["keys"].split(" "):
-        engine = Engine(method=row["method"], new_style=row["new_style"])
+        engine = Engine(method=row["method"], new_style=row["new_style"], restore=restore)
         output = ""
         for char in word:
             # ASCII-only, as in Session.on_key: anything else ends the word and passes through.
@@ -28,13 +28,13 @@ def render_vector(row):
     return " ".join(words)
 
 
-def discrepancies(*, rows, allowlist):
+def discrepancies(*, rows, allowlist, restore=False):
     errors = []
     seen = set()
     for row in rows:
         key = row["source"] + "|" + row["keys"]
         seen.add(key)
-        got = render_vector(row)
+        got = render_vector(row=row, restore=restore)
         detail = (f"{row['source']}: keys={row['keys']!r}, "
                   f"expected={row['expected']!r}, got={got!r}")
         if got != row["expected"] and key not in allowlist:
@@ -55,6 +55,10 @@ ROWS = [row for row in (
 ) if row["behavior"] in BEHAVIORS]
 ALLOWLIST = json.loads(
     (FIXTURES / "reference_allowlist.json").read_text(encoding="utf-8"))
+RESTORE_DIFFERENCES = {
+    "VietTelex|tieengsm": "Typo after a complete word restores the raw keys.",
+    "bamboo-core|kimso": "Tone before the final vowel restores the raw keys.",
+}
 
 
 class ReferenceVectorsTest(unittest.TestCase):
@@ -62,6 +66,19 @@ class ReferenceVectorsTest(unittest.TestCase):
 
     def test_all_non_allowlisted_rows_pass(self):
         self.assertEqual(first=discrepancies(rows=ROWS, allowlist=ALLOWLIST), second=[])
+
+    def test_restore_preserves_imported_vietnamese_reference_discrepancies(self):
+        regressions = []
+        for row in ROWS:
+            key = row["source"] + "|" + row["keys"]
+            before = render_vector(row=row)
+            after = render_vector(row=row, restore=True)
+            if before == row["expected"] and after != row["expected"]:
+                if key not in RESTORE_DIFFERENCES:
+                    regressions.append(key)
+        self.assertEqual(first=regressions, second=[])
+        for key, reason in RESTORE_DIFFERENCES.items():
+            self.assertTrue(reason.strip() and "\n" not in reason, msg=key)
 
     def test_unallowlisted_failure_is_reported(self):
         row = dict(source="test", keys="aw", method="telex", new_style=False,
@@ -107,6 +124,18 @@ if __name__ == "__main__":
     if "--summary" in sys.argv:
         from collections import Counter
         print("Imported:", dict(Counter(row["source"] for row in ROWS)))
+        directions = Counter()
+        for row in ROWS:
+            before = render_vector(row=row)
+            after = render_vector(row=row, restore=True)
+            if before != after:
+                direction = ("passing_to_failing" if before == row["expected"] else
+                             "failing_to_passing" if after == row["expected"] else
+                             "failing_to_different_failure")
+                directions[direction] += 1
+                if direction == "passing_to_failing":
+                    print("Restore difference:", row["source"] + "|" + row["keys"])
+        print("Restore directions:", dict(directions))
         print("Allowlist:", dict(Counter(key.split("|")[0] for key in ALLOWLIST)))
         reasons = Counter(reason.split(": tkey renders ")[0] for reason in ALLOWLIST.values())
         print("Top 10 reasons:", reasons.most_common(10))

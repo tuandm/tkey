@@ -36,6 +36,79 @@ TELEX = {
 
 
 class EngineTest(unittest.TestCase):
+    def test_restore_preserves_initials_after_lowercase_name(self):
+        cases = {
+            "HungfNV": "HùngNV", "PhuwowngTH": "PhươngTH",
+            "KieenTV": "KiênTV", "DDinhNV": "ĐinhNV",
+            "TraanfTH": "TrầnTH", "TuaansPX": "TuấnPX",
+        }
+        for keys, want in cases.items():
+            with self.subTest(keys=keys):
+                self.assertEqual(first=typed(keys, method="telex", restore=True), second=want)
+
+    def test_reset_clears_case_change_restore_exception(self):
+        engine = Engine(method="telex", restore=True)
+        for char in "HungfNV":
+            engine.feed(char)
+        engine.reset()
+        for char in "web":
+            engine.feed(char)
+        self.assertEqual(first=engine.render(), second="web")
+
+    def test_restore_english_raw_keys_and_case(self):
+        for keys in ("web", "where", "meeting", "google", "merge", "server",
+                     "windows", "Where", "WEB"):
+            with self.subTest(keys=keys):
+                self.assertEqual(first=typed(keys, method="telex", restore=True), second=keys)
+
+    def test_restore_preserves_vietnamese_and_pending_marks(self):
+        cases = {
+            "nguwowif": "người", "nguwoif": "người", "dduwowcj": "được",
+            "tieesng": "tiếng", "tieengs": "tiếng", "vieejt": "việt",
+            "DDawks": "Đắk", "Lawks": "Lắk", "khuya": "khuya",
+            "quys": "quý", "gif": "gì", "chuyeenr": "chuyển", "huwongs": "hướng",
+        }
+        for new_style in (False, True):
+            for keys, want in cases.items():
+                with self.subTest(keys=keys, new_style=new_style):
+                    self.assertEqual(first=typed(keys, method="telex", new_style=new_style,
+                                                 restore=True), second=want)
+
+    def test_restore_owner_sentence(self):
+        keys = "Chuws chajy ddeem nguy hieemr lawms"
+        self.assertEqual(first=" ".join(typed(word, method="telex", restore=True)
+                                        for word in keys.split()),
+                         second="Chứ chạy đêm nguy hiểm lắm")
+
+    def test_restore_disabled_keeps_original_composition(self):
+        self.assertEqual(first=typed("web", method="telex", restore=False), second="ưeb")
+
+    def test_backspace_after_restore_continues_literally(self):
+        engine = Engine(method="telex", restore=True)
+        for char in "web":
+            engine.feed(char)
+        self.assertEqual(first=engine.backspace(), second="we")
+        self.assertEqual(first=engine.feed("e"), second="wee")
+        self.assertEqual(first=engine.raw, second=[["w", False], ["e", False], ["e", False]])
+        engine.reset()
+        self.assertEqual(first=engine.raw, second=[])
+        self.assertFalse(engine.plain)
+
+    def test_session_restore_edits_replace_composed_text(self):
+        from tkey.macos.session import Session
+        session = Session(method="telex", restore=True)
+        screen = ""
+        for keycode in (13, 14, 11):
+            backspaces, text = session.on_key(
+                keycode=keycode, shift=False, caps=False, cmd_ctrl_alt=False)
+            screen = (screen[:-backspaces] if backspaces else screen) + text
+        self.assertEqual(first=screen, second="web")
+
+    def test_macos_restore_flag_defaults_off_and_parses(self):
+        from tkey.macos.__main__ import parse_args
+        self.assertFalse(parse_args([]).restore_english)
+        self.assertTrue(parse_args(["--restore-english"]).restore_english)
+
     def test_vni(self):
         for keys, want in VNI.items():
             with self.subTest(keys=keys):

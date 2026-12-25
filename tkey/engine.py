@@ -43,12 +43,15 @@ BREVE = {"a": "ă", "â": "ă"}
 
 
 class Engine:
-    def __init__(self, method="vni", new_style=False):
+    def __init__(self, method="vni", new_style=False, restore=False):
         self.method = method
         self.new_style = new_style
+        self.restore = restore
         self.reset()
 
     def reset(self):
+        self.raw = []
+        self._no_restore = False
         self.letters = []    # [lowercase char without tone, is_upper]
         self.tone = 0
         self.plain = False   # an undo happened: the rest of the word is literal
@@ -120,12 +123,38 @@ class Engine:
         """Type one character (letter or digit). Returns the new render."""
         low = ch.lower()
         upper = ch != low
+        self.raw.append([low, upper])
         if self.plain or not self._act(low, upper):
             self.letters.append([low, upper])
             self._close_uo()
+        if (self.restore and not self.plain and not self._no_restore
+                and not self._can_be_vietnamese()):
+            if (upper and ch.isalpha() and len(self.raw) > 1
+                    and self.raw[-2][0].isalpha() and not self.raw[-2][1]):
+                self._no_restore = True
+                return self.render()
+            self.letters = [letter[:] for letter in self.raw]
+            self.tone = 0
+            self.plain = True
+            self._w_made = None
+            self._tone_at = None
         return self.render()
 
+    def _can_be_vietnamese(self):
+        if self._split() is None:
+            return False
+        cluster = self._text(self._cluster())
+        if not cluster:
+            return True
+        # The following letter closes this pending horn pair in _close_uo.
+        cluster = cluster.replace("ưo", "ươ")
+        return any(len(cluster) == len(nucleus) and all(
+            c == m or c not in PLAIN and PLAIN.get(m, m) == c
+            for c, m in zip(cluster, nucleus)) for nucleus in NUCLEI)
+
     def backspace(self):
+        if self.raw:
+            self.raw.pop()
         if self.letters:
             self.letters.pop()
         if not self.letters:
