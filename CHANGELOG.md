@@ -6,6 +6,8 @@ Changes that users notice, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2027-01-01
+
 ### Added
 
 - Linux: Vietnamese input on Wayland for VNI and Telex, with a tray icon, an installer, and a GNOME extension that keeps tkey off in terminals.

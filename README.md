@@ -108,7 +108,8 @@ To release:
 1. Choose the version: a fix raises the last number, a new feature the middle one.
 2. In `CHANGELOG.md`, add a heading such as `## [0.1.0] - 2027-01-31` directly
    below `## [Unreleased]`, so the entries move under it. Merge that to `main`.
-3. Tag that commit:
+3. Tag that commit. This needs write access to `tuandm/tkey`; a tag pushed to a fork
+   does not release here:
 
        git switch main && git pull
        git tag v0.1.0
@@ -116,7 +117,10 @@ To release:
 
 The tag starts a workflow that checks the changelog entry, runs the tests on
 Ubuntu and macOS, and creates the GitHub release with that entry as its notes.
-If a step fails, nothing is released. A tag with a hyphen, such as
+If a step fails, nothing is released. Follow the run under Actions, `release`.
+For a temporary fault choose "Re-run failed jobs". To fix the code or the
+changelog, merge the fix, remove the tag with `git push --delete origin v0.1.0`
+and `git tag -d v0.1.0`, then do step 3 again. A tag with a hyphen, such as
 `v0.2.0-rc.1`, becomes a pre-release and may use the Unreleased entries.
 
 ## Known limits
